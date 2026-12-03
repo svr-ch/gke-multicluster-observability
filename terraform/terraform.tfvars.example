@@ -1,0 +1,30 @@
+# Copy to terraform.tfvars and edit. terraform.tfvars is git-ignored.
+
+project_id      = "srini-gke-multicluster-01" # must be globally unique, 6-30 chars
+create_project  = true                        # false = use an existing project
+billing_account = "XXXXXX-XXXXXX-XXXXXX"      # gcloud billing accounts list
+
+# Personal / free-trial accounts have no Organization, so no folder.
+folder_id = ""
+org_id    = ""
+
+primary_region   = "us-central1"
+secondary_region = "us-east1"
+zonal_clusters   = true
+
+machine_type = "e2-medium"
+node_min     = 1
+node_max     = 3
+node_initial = 2
+
+# Your own login gets every role as project Owner; these show the persona model.
+dev_members = []
+ops_members = []
+sre_members = ["user:you@gmail.com"]
+
+# Tighten to "<your-ip>/32" once everything works
+master_authorized_cidr = "0.0.0.0/0"
+
+# Optional
+domain_name = ""
+alert_email = "you@gmail.com"

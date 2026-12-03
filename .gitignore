@@ -1,0 +1,22 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+tfplan
+crash.log
+.terraform.lock.hcl.bak
+
+# Secrets / keys
+*.json.key
+*-key.json
+grafana-reader.json
+credentials*.json
+
+# Build output
+.build/
+.last-tag
+__pycache__/
+*.pyc
+.venv/

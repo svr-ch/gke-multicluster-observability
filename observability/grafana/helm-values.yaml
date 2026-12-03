@@ -1,0 +1,46 @@
+# OPTION B: self-hosted Grafana inside gke-primary (no service-account keys needed).
+# Uses Workload Identity: KSA monitoring/grafana -> GSA grafana-reader (created by Terraform).
+#
+#   helm repo add grafana https://grafana.github.io/helm-charts
+#   kubectl create ns monitoring
+#   sed "s/__PROJECT_ID__/<your-project>/g" observability/grafana/helm-values.yaml > /tmp/grafana.yaml
+#   helm upgrade --install grafana grafana/grafana -n monitoring -f /tmp/grafana.yaml
+#   kubectl -n monitoring port-forward svc/grafana 3000:80   # Cloud Shell: Web Preview on port 3000
+#   kubectl -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d
+serviceAccount:
+  create: true
+  name: grafana
+  annotations:
+    iam.gke.io/gcp-service-account: grafana-reader@__PROJECT_ID__.iam.gserviceaccount.com
+
+plugins:
+  - grafana-bigquery-datasource
+
+persistence:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    memory: 512Mi
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: BigQuery
+        type: grafana-bigquery-datasource
+        uid: bigquery
+        jsonData:
+          authenticationType: gce
+          defaultProject: __PROJECT_ID__
+          processingLocation: US
+      - name: Google Cloud Monitoring
+        type: stackdriver
+        uid: cloudmonitoring
+        jsonData:
+          authenticationType: gce
+          defaultProject: __PROJECT_ID__
+

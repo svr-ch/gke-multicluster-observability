@@ -1,0 +1,52 @@
+# Synthetic traffic so the dashboards have data. Hits the PUBLIC global IP, so
+# requests travel the full path: LB -> Cloud Armor -> NEG -> pods (both clusters).
+# Delete when done: kubectl delete -f k8s/tools/loadgen.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: loadgen
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: loadgen
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: loadgen
+  template:
+    metadata:
+      labels:
+        app: loadgen
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+      containers:
+        - name: loadgen
+          image: curlimages/curl:8.10.1
+          env:
+            - name: TARGET
+              value: "http://__GLOBAL_IP__"
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                for p in / /api/products /api/products /api/products /api/products \
+                         /api/checkout /app-b/ /app-b/orders "/api/slow?ms=400" /api/error \
+                         /does-not-exist; do
+                  curl -s -o /dev/null -m 10 -A "loadgen/1.0" "$TARGET$p"
+                done
+                curl -s -o /dev/null -m 10 -X POST -H 'content-type: application/json' \
+                     -d '{"sku":"SKU-9","qty":2}' "$TARGET/app-b/orders"
+                sleep 0.5
+              done
+          resources:
+            requests:
+              cpu: 20m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi

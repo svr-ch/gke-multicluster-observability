@@ -1,0 +1,42 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+        continue-on-error: true   # run `terraform fmt -recursive` locally before committing
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  apps:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [app-a, app-b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r apps/${{ matrix.app }}/requirements.txt
+      - name: Smoke test
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          python -c "import main; c = main.app.test_client(); r = c.get(main.BASE_PATH + '/healthz'); assert r.status_code == 200, r.status_code; print('ok')"
+      - run: docker build -t ${{ matrix.app }}:ci apps/${{ matrix.app }}
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: kubectl kustomize k8s/overlays/primary > /dev/null && kubectl kustomize k8s/overlays/secondary > /dev/null

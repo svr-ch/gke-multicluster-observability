@@ -1,0 +1,67 @@
+# Apply ONLY to the config cluster (gke-primary). The MCI controller programs one
+# global external HTTP(S) load balancer with NEGs in BOTH clusters.
+apiVersion: networking.gke.io/v1
+kind: MultiClusterService
+metadata:
+  name: app-a-mcs
+  namespace: web-apps
+  annotations:
+    cloud.google.com/backend-config: '{"ports": {"8080":"app-a-backendconfig"}}'
+spec:
+  template:
+    spec:
+      selector:
+        app: app-a
+      ports:
+        - name: http
+          protocol: TCP
+          port: 8080
+          targetPort: 8080
+  # No "clusters:" list = all fleet members (active/active).
+  # For active/passive, list only the primary membership here and add the
+  # secondary during failover.
+---
+apiVersion: networking.gke.io/v1
+kind: MultiClusterService
+metadata:
+  name: app-b-mcs
+  namespace: web-apps
+  annotations:
+    cloud.google.com/backend-config: '{"ports": {"8080":"app-b-backendconfig"}}'
+spec:
+  template:
+    spec:
+      selector:
+        app: app-b
+      ports:
+        - name: http
+          protocol: TCP
+          port: 8080
+          targetPort: 8080
+---
+apiVersion: networking.gke.io/v1
+kind: MultiClusterIngress
+metadata:
+  name: web-ingress
+  namespace: web-apps
+  annotations:
+    networking.gke.io/static-ip: "__GLOBAL_IP__"
+    # With a domain + managed cert (see terraform var domain_name), add:
+    # networking.gke.io/pre-shared-certs: "www-managed-cert"
+spec:
+  template:
+    spec:
+      backend:
+        serviceName: app-a-mcs
+        servicePort: 8080
+      rules:
+        - http:
+            paths:
+              - path: /app-b
+                backend:
+                  serviceName: app-b-mcs
+                  servicePort: 8080
+              - path: /app-b/*
+                backend:
+                  serviceName: app-b-mcs
+                  servicePort: 8080

@@ -1,0 +1,61 @@
+# FALLBACK ONLY: use if Multi-cluster Ingress is unavailable on your account.
+# A regular GKE Ingress (external Application LB) in one cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-ingress-single
+  namespace: web-apps
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: "web-global-ip"
+spec:
+  defaultBackend:
+    service:
+      name: app-a
+      port:
+        number: 8080
+  rules:
+    - http:
+        paths:
+          - path: /app-b
+            pathType: Prefix
+            backend:
+              service:
+                name: app-b
+                port:
+                  number: 8080
+---
+# Attach the BackendConfigs to the plain Services for this mode
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-a
+  namespace: web-apps
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "app-a-backendconfig"}'
+spec:
+  type: ClusterIP
+  selector:
+    app: app-a
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-b
+  namespace: web-apps
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "app-b-backendconfig"}'
+spec:
+  type: ClusterIP
+  selector:
+    app: app-b
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

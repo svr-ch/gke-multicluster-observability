@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+
+configMapGenerator:
+  - name: cluster-info
+    namespace: web-apps
+    literals:
+      - CLUSTER_NAME=gke-secondary
+      - REGION=__SECONDARY_REGION__
+generatorOptions:
+  disableNameSuffixHash: true
+
+images:
+  - name: app-a
+    newName: __REGISTRY__/app-a
+    newTag: "__TAG__"
+  - name: app-b
+    newName: __REGISTRY__/app-b
+    newTag: "__TAG__"

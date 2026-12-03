@@ -1,0 +1,700 @@
+{
+  "title": "GKE Multi-cluster Web Apps - Observability",
+  "uid": "gke-mc-observability",
+  "tags": [
+    "gke",
+    "bigquery",
+    "multi-cluster"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds_bigquery",
+        "label": "BigQuery datasource",
+        "type": "datasource",
+        "query": "grafana-bigquery-datasource"
+      },
+      {
+        "name": "ds_cloudmonitoring",
+        "label": "Cloud Monitoring datasource",
+        "type": "datasource",
+        "query": "stackdriver"
+      },
+      {
+        "name": "project",
+        "label": "GCP project",
+        "type": "textbox",
+        "query": "YOUR_PROJECT_ID",
+        "current": {
+          "text": "YOUR_PROJECT_ID",
+          "value": "YOUR_PROJECT_ID"
+        }
+      },
+      {
+        "name": "app",
+        "label": "App",
+        "type": "custom",
+        "query": "app-a,app-b",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "app-a",
+            "value": "app-a",
+            "selected": false
+          },
+          {
+            "text": "app-b",
+            "value": "app-b",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Availability (non-5xx %)",
+      "description": "BigQuery: share of requests that were not 5xx in the selected range.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${ds_bigquery}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 1,
+          "rawSql": "SELECT ROUND(100*SAFE_DIVIDE(COUNTIF(CAST(jsonPayload.status AS INT64) < 500), COUNT(*)),3) AS availability FROM `${project}.app_logs.stdout` WHERE $__timeFilter(timestamp) AND jsonPayload.log_type = 'access' AND jsonPayload.app IN (${app:singlequote})",
+          "location": "US"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 99
+              },
+              {
+                "color": "green",
+                "value": 99.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Requests in range",
+      "description": "BigQuery: total access-log lines.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${ds_bigquery}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 1,
+          "rawSql": "SELECT COUNT(*) AS requests FROM `${project}.app_logs.stdout` WHERE $__timeFilter(timestamp) AND jsonPayload.log_type = 'access' AND jsonPayload.app IN (${app:singlequote})",
+          "location": "US"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "p95 latency",
+      "description": "BigQuery: 95th percentile latency over the range.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${ds_bigquery}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 1,
+          "rawSql": "SELECT APPROX_QUANTILES(jsonPayload.latency_ms,100)[OFFSET(95)] AS p95 FROM `${project}.app_logs.stdout` WHERE $__timeFilter(timestamp) AND jsonPayload.log_type = 'access' AND jsonPayload.app IN (${app:singlequote})",
+          "location": "US"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Pod restarts (range)",
+      "description": "Cloud Monitoring: total container restarts in web-apps.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${ds_cloudmonitoring}"
+          },
+          "queryType": "timeSeriesList",
+          "aliasBy": "",
+          "timeSeriesList": {
+            "projectName": "${project}",
+            "filters": [
+              "metric.type",
+              "=",
+              "kubernetes.io/container/restart_count",
+              "AND",
+              "resource.label.namespace_name",
+              "=",
+              "web-apps"
+            ],
+            "groupBys": [],
+            "crossSeriesReducer": "REDUCE_SUM",
+            "perSeriesAligner": "ALIGN_DELTA",
+            "alignmentPeriod": "cloud-monitoring-auto",
+            "view": "FULL",
+            "preprocessor": "none"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "1. Application error rate over time (BigQuery)",
+      "description": "5xx responses as % of requests per minute, by app and cluster. Source: app_logs.stdout (Cloud Logging -> BigQuery sink).",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${ds_bigquery}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 0,
+          "rawSql": "SELECT TIMESTAMP_SECONDS(60*DIV(UNIX_SECONDS(timestamp),60)) AS time, CONCAT(jsonPayload.app,' @ ',resource.labels.cluster_name) AS metric, ROUND(100*SAFE_DIVIDE(COUNTIF(CAST(jsonPayload.status AS INT64) >= 500),COUNT(*)),2) AS error_rate FROM `${project}.app_logs.stdout` WHERE $__timeFilter(timestamp) AND jsonPayload.log_type = 'access' AND jsonPayload.app IN (${app:singlequote}) GROUP BY time, metric ORDER BY time",
+          "location": "US"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "2. Pod restart counts by namespace",
+      "description": "Cloud Monitoring metric kubernetes.io/container/restart_count (delta per interval), summed by namespace across both clusters. BigQuery equivalent: observability/bigquery/06_pod_restarts_from_events.sql",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${ds_cloudmonitoring}"
+          },
+          "queryType": "timeSeriesList",
+          "aliasBy": "{{resource.label.namespace_name}}",
+          "timeSeriesList": {
+            "projectName": "${project}",
+            "filters": [
+              "metric.type",
+              "=",
+              "kubernetes.io/container/restart_count"
+            ],
+            "groupBys": [
+              "resource.label.namespace_name"
+            ],
+            "crossSeriesReducer": "REDUCE_SUM",
+            "perSeriesAligner": "ALIGN_DELTA",
+            "alignmentPeriod": "cloud-monitoring-auto",
+            "view": "FULL",
+            "preprocessor": "none"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "3. Request latency percentiles p50 / p95 / p99 (BigQuery)",
+      "description": "APPROX_QUANTILES over latency_ms emitted by the apps, per minute.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${ds_bigquery}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 0,
+          "rawSql": "SELECT TIMESTAMP_SECONDS(60*DIV(UNIX_SECONDS(timestamp),60)) AS time, APPROX_QUANTILES(jsonPayload.latency_ms,100)[OFFSET(50)] AS p50, APPROX_QUANTILES(jsonPayload.latency_ms,100)[OFFSET(95)] AS p95, APPROX_QUANTILES(jsonPayload.latency_ms,100)[OFFSET(99)] AS p99 FROM `${project}.app_logs.stdout` WHERE $__timeFilter(timestamp) AND jsonPayload.log_type = 'access' AND jsonPayload.app IN (${app:singlequote}) GROUP BY time ORDER BY time",
+          "location": "US"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "4a. CPU utilization trend (cores) by cluster / container",
+      "description": "kubernetes.io/container/cpu/core_usage_time rate, namespace web-apps.",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${ds_cloudmonitoring}"
+          },
+          "queryType": "timeSeriesList",
+          "aliasBy": "{{resource.label.cluster_name}} / {{resource.label.container_name}}",
+          "timeSeriesList": {
+            "projectName": "${project}",
+            "filters": [
+              "metric.type",
+              "=",
+              "kubernetes.io/container/cpu/core_usage_time",
+              "AND",
+              "resource.label.namespace_name",
+              "=",
+              "web-apps"
+            ],
+            "groupBys": [
+              "resource.label.cluster_name",
+              "resource.label.container_name"
+            ],
+            "crossSeriesReducer": "REDUCE_SUM",
+            "perSeriesAligner": "ALIGN_RATE",
+            "alignmentPeriod": "cloud-monitoring-auto",
+            "view": "FULL",
+            "preprocessor": "none"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "4b. Memory utilization trend by cluster / container",
+      "description": "kubernetes.io/container/memory/used_bytes (non-evictable), namespace web-apps.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${ds_cloudmonitoring}"
+          },
+          "queryType": "timeSeriesList",
+          "aliasBy": "{{resource.label.cluster_name}} / {{resource.label.container_name}}",
+          "timeSeriesList": {
+            "projectName": "${project}",
+            "filters": [
+              "metric.type",
+              "=",
+              "kubernetes.io/container/memory/used_bytes",
+              "AND",
+              "resource.label.namespace_name",
+              "=",
+              "web-apps",
+              "AND",
+              "metric.label.memory_type",
+              "=",
+              "non-evictable"
+            ],
+            "groupBys": [
+              "resource.label.cluster_name",
+              "resource.label.container_name"
+            ],
+            "crossSeriesReducer": "REDUCE_SUM",
+            "perSeriesAligner": "ALIGN_MEAN",
+            "alignmentPeriod": "cloud-monitoring-auto",
+            "view": "FULL",
+            "preprocessor": "none"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Traffic split across clusters (BigQuery)",
+      "description": "Requests per minute served by each cluster - shows Multi-cluster Ingress proximity routing and failover.",
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${ds_bigquery}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 0,
+          "rawSql": "SELECT TIMESTAMP_SECONDS(60*DIV(UNIX_SECONDS(timestamp),60)) AS time, resource.labels.cluster_name AS metric, COUNT(*) AS requests FROM `${project}.app_logs.stdout` WHERE $__timeFilter(timestamp) AND jsonPayload.log_type = 'access' AND jsonPayload.app IN (${app:singlequote}) GROUP BY time, metric ORDER BY time",
+          "location": "US"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 70
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Top failing endpoints (BigQuery)",
+      "description": "4xx/5xx by app and path.",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${ds_bigquery}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 1,
+          "rawSql": "SELECT jsonPayload.app AS app, jsonPayload.path AS path, CAST(jsonPayload.status AS INT64) AS status, COUNT(*) AS hits, MAX(timestamp) AS last_seen FROM `${project}.app_logs.stdout` WHERE $__timeFilter(timestamp) AND jsonPayload.log_type = 'access' AND jsonPayload.app IN (${app:singlequote}) AND CAST(jsonPayload.status AS INT64) >= 400 GROUP BY app, path, status ORDER BY hits DESC LIMIT 15",
+          "location": "US"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Restart / scaling events (BigQuery, Kubernetes events)",
+      "description": "From cluster_logs.events.",
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${ds_bigquery}"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 1,
+          "rawSql": "SELECT timestamp AS time, resource.labels.cluster_name AS cluster, jsonPayload.involvedobject.namespace AS namespace, jsonPayload.involvedobject.name AS object, jsonPayload.reason AS reason, jsonPayload.message AS message FROM `${project}.cluster_logs.events` WHERE $__timeFilter(timestamp) AND jsonPayload.reason IN ('BackOff','Killing','Unhealthy','OOMKilling','SuccessfulRescale') ORDER BY timestamp DESC LIMIT 50",
+          "location": "US"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}
