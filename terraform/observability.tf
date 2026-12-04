@@ -14,7 +14,7 @@ locals {
       filter      = <<-EOT
         resource.type=("k8s_cluster" OR "k8s_node" OR "k8s_control_plane_component")
         OR log_id("events")
-        OR (resource.type="k8s_container" AND resource.labels.namespace_name=("kube-system" OR "gke-mcs" OR "gmp-system"))
+        OR (resource.type="k8s_container" AND resource.labels.namespace_name=("kube-system" OR "gke-mcs") AND resource.labels.container_name!="install-cni")
       EOT
     }
     lb_logs = {

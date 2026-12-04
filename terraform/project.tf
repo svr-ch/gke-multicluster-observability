@@ -46,6 +46,7 @@ locals {
     "pubsub.googleapis.com",
     "secretmanager.googleapis.com",
     "servicenetworking.googleapis.com",
+    "serviceusage.googleapis.com",
     "trafficdirector.googleapis.com",
   ]
 }
