@@ -1,0 +1,3 @@
+day,app,requests,availability_pct,meets_slo
+2026-12-04,app-a,38119,79.892,false
+2026-12-04,app-b,16822,99.513,true

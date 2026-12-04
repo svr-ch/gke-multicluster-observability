@@ -1,0 +1,51 @@
+timestamp,app,cluster,pod,path,exception_line,trace
+2026-12-04 18:23:13,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/253e5b8859b45a8ef18ab3d726cd964a
+2026-12-04 18:23:11,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/48cac967b634ec42156164d77dd9490a
+2026-12-04 18:23:09,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/796ae0537db25ff2d8b276c444c90ac1
+2026-12-04 18:23:07,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/592f92dffa42d042e8fffded255f7fc0
+2026-12-04 18:23:05,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/bbb055fcfdd44bcc9c84bd1b2f3326a8
+2026-12-04 18:23:01,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/d1ba9e6d86a3d520093d0e67a7873be7
+2026-12-04 18:23:00,app-a,gke-primary,app-a-569479754d-tml5q,/api/products,RuntimeError: Inventory backend timeout (simulated),projects/srini-gke-mc-1203/traces/efdc637d385900bb679c54cf6a9c896d
+2026-12-04 18:22:59,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/48cc678aa3cc6d44a28999b2a17179ce
+2026-12-04 18:22:57,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/2fffc60b011224d2818811069f2320ed
+2026-12-04 18:22:55,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/4f320e6eb40de98c077e64e0bf665697
+2026-12-04 18:22:53,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/3c699ccc4f7510596c069c1e6347350c
+2026-12-04 18:22:52,app-a,gke-primary,app-a-569479754d-tml5q,/api/products,RuntimeError: Inventory backend timeout (simulated),projects/srini-gke-mc-1203/traces/33d5d9373a64e2d2f12914a27f0e4374
+2026-12-04 18:22:51,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/988070680708b06a2f30b204b8ef124d
+2026-12-04 18:22:49,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/3afe00faeab32878cd86bfbba89f69dd
+2026-12-04 18:22:47,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/dcbaff944fbdcde69656f1a51480b96d
+2026-12-04 18:22:45,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/36d1b3ece9b900b590453a190596bf96
+2026-12-04 18:22:43,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/d91934b604cbe751edb32fd6ad64b272
+2026-12-04 18:22:41,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/1546f2fd55d54709fdb7a8e512e58a12
+2026-12-04 18:22:39,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/a08387075862056a8c00cb509965a212
+2026-12-04 18:22:37,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/97532d70041a38af755e070f8bcb8324
+2026-12-04 18:22:35,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/eb6cb3f2def734cc5cb44fb36b57321d
+2026-12-04 18:22:33,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/02bb4c91c7ed58444ddef4b713e344ff
+2026-12-04 18:22:31,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/67a9608610ab9719f66db078e34ed90a
+2026-12-04 18:22:28,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/acfcf854dafe707b5197b87d07e10fa7
+2026-12-04 18:22:26,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/3264fa525a8fab86734546033a8bcc80
+2026-12-04 18:22:24,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/b1711fa23708dac44d50539c0b0f87a0
+2026-12-04 18:22:22,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/0471a19787c8baace5f6ac92e2b91aa7
+2026-12-04 18:22:20,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/c810a5c2cc316d60d61680ec49134cfc
+2026-12-04 18:22:18,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/f2b329fca3592397eaaa99e9f27f3c4c
+2026-12-04 18:22:16,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/1732f316c207d9e48ddea06617c60b38
+2026-12-04 18:22:14,app-b,gke-primary,app-b-7678d84857-srb6v,/app-b/orders,ConnectionError: Payment gateway unreachable (simulated),projects/srini-gke-mc-1203/traces/1c57c1f9c4e91ff1004a3d7b6f604e0b
+2026-12-04 18:22:14,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/b28906bc703717fe107f97a0d875a527
+2026-12-04 18:22:12,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/dd5e29367185039ffc0943b5b5a59a45
+2026-12-04 18:22:10,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/6c560d49f47d4d64f3daccc3889c54c8
+2026-12-04 18:22:08,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/e7be3b16c6c14fb6c299ebc9c8c8b8d2
+2026-12-04 18:22:05,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/78c259497fa3634457b32fdf35188bd9
+2026-12-04 18:22:04,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/0dfa0282d90ae15ba8fbe7856a7c6230
+2026-12-04 18:22:02,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/72f5c03da29b888564ec785e6e939a4f
+2026-12-04 18:21:59,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/f84f36ef69bf953cc9e031334c5ad7e9
+2026-12-04 18:21:59,app-b,gke-primary,app-b-7678d84857-srb6v,/app-b/orders,ConnectionError: Payment gateway unreachable (simulated),projects/srini-gke-mc-1203/traces/d13b8ca16cb3b8e951f70fb43234ccc8
+2026-12-04 18:21:58,app-a,gke-primary,app-a-569479754d-9rj59,/api/products,RuntimeError: Inventory backend timeout (simulated),projects/srini-gke-mc-1203/traces/a934e904f849468f8227cbfbec5a9fff
+2026-12-04 18:21:57,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/b98e72f85bbb51d045e438e88089057c
+2026-12-04 18:21:56,app-b,gke-primary,app-b-7678d84857-dsxvs,/app-b/orders,ConnectionError: Payment gateway unreachable (simulated),projects/srini-gke-mc-1203/traces/acc9671979e82747fb4d94d70ea28b29
+2026-12-04 18:21:55,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/a5cbde2c5f5ee785e9ab13eb353486ec
+2026-12-04 18:21:53,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/efbcfbef59513f5227bbc813ed000793
+2026-12-04 18:21:51,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/5bcdc3f3842b8c3240b722dbf34e9d57
+2026-12-04 18:21:49,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/6bf5165dbaf120fc81e1d9d99aa5568d
+2026-12-04 18:21:47,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/34f78ab72baec457cf358ad05e96aed2
+2026-12-04 18:21:45,app-a,gke-primary,app-a-569479754d-tml5q,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/bfca41873ddd03c1450781cd6212a569
+2026-12-04 18:21:43,app-a,gke-primary,app-a-569479754d-9rj59,/api/error,ValueError: Deliberate failure for the Error Reporting demo,projects/srini-gke-mc-1203/traces/fb55fa9e9da283518093c1c479d67d73
