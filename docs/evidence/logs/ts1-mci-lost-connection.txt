@@ -1,0 +1,57 @@
+# Troubleshooting 1 - Multi-cluster Ingress never became usable (2026-12-03)
+
+## Symptom (02-deploy-apps.sh, last step)
+resource mapping not found for name: "app-a-mcs" namespace: "web-apps" from ".../multicluster.yaml":
+no matches for kind "MultiClusterService" in version "networking.gke.io/v1"
+ensure CRDs are installed first
+(same for app-b-mcs and MultiClusterIngress web-ingress)
+Browser on http://136.68.80.42/ -> ERR_EMPTY_RESPONSE (global IP reserved, no load balancer behind it)
+
+## Investigation
+$ kubectl --context $P get crd | grep -i multicluster
+(nothing)
+
+$ gcloud container fleet ingress describe
+membershipStates:
+  projects/62411252976/locations/global/memberships/gke-primary:
+    state: {code: ERROR, description: Lost connection}
+  projects/62411252976/locations/global/memberships/gke-secondary:
+    state: {code: ERROR, description: Lost connection}
+spec:
+  multiclusteringress:
+    configMembership: projects/srini-gke-mc-1203/locations/global/memberships/gke-primary
+state:
+  state: {code: OK, description: Ready to use}
+
+$ gcloud container fleet multi-cluster-services describe
+membershipStates:  gke-primary / gke-secondary -> code: OK, "Firewall successfully updated"
+
+$ gcloud projects get-iam-policy srini-gke-mc-1203 --filter="bindings.members:gcp-sa-multiclusteringress"
+roles/container.admin                       <- MCI service agent permission present
+
+$ gcloud container clusters describe gke-primary --format="yaml(fleet)"
+fleet:
+  membership: //gkehub.googleapis.com/projects/62411252976/locations/global/memberships/gke-primary
+  preRegistered: true
+  project: srini-gke-mc-1203
+
+## Attempts
+1. gcloud container fleet ingress disable / enable --config-membership=.../gke-primary
+   -> "Waiting for controller to start......done." but memberships returned to "Lost connection".
+2. Unregistered both Terraform-created memberships and re-registered with
+   gcloud container fleet memberships register <name> --gke-cluster=<zone>/<name> --location=global --enable-workload-identity
+   then re-enabled the ingress feature -> waited 10 min (30 x 20 s polls): still no CRDs, "Lost connection".
+3. Checked for the multi-cluster Gateway controller (same fleet ingress feature):
+$ kubectl --context $P get gatewayclass
+gke-l7-global-external-managed     networking.gke.io/gateway   True
+gke-l7-gxlb                        networking.gke.io/gateway   True
+gke-l7-regional-external-managed   networking.gke.io/gateway   True
+gke-l7-rilb                        networking.gke.io/gateway   True
+   -> no "-mc" GatewayClasses, so the fleet ingress controller never reached the clusters.
+$ kubectl --context $P get crd | grep -E "serviceexports|serviceimports"
+serviceexports.net.gke.io / serviceimports.net.gke.io   <- MCS itself works
+
+## Resolution
+Time-boxed; switched to the single-cluster GKE Ingress fallback on gke-primary using the same
+reserved global IP (SINGLE_CLUSTER=1 ./scripts/02-deploy-apps.sh). Endpoint returned 200 within
+~5 minutes. Both clusters still run both apps; cross-cluster failover via the LB is the gap.

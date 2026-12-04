@@ -1,0 +1,45 @@
+# curl through the global load balancer (2026-12-04, ~09:52 CST) - before the 404 fix (version 7f45ad6)
+$ curl -s http://136.68.80.42/ | jq
+{
+  "app": "app-a",
+  "cluster": "gke-primary",
+  "message": "Hello from Web Application A",
+  "node": "gke-gke-primary-web-pool-774a8ae1-lqg0",
+  "pod": "app-a-7df57fbb6d-7mk94",
+  "region": "us-central1",
+  "secret_loaded": true,
+  "version": "7f45ad6"
+}
+$ curl -s http://136.68.80.42/app-b/ | jq
+{
+  "app": "app-b",
+  "cluster": "gke-primary",
+  "message": "Hello from Web Application B (orders)",
+  "node": "gke-gke-primary-web-pool-774a8ae1-p0kh",
+  "pod": "app-b-9b9f59469-pfqj8",
+  "pubsub_topic": "orders",
+  "region": "us-central1",
+  "version": "7f45ad6"
+}
+$ curl -s http://136.68.80.42/api/checkout | jq      # app-a -> app-b -> Pub/Sub
+{
+  "app_b": {
+    "order": {
+      "cluster": "gke-primary",
+      "message_id": "23596274403627512",
+      "order_id": "8a15a558-60e6-4fc8-9b78-5cf71781ce9c",
+      "qty": 1,
+      "sku": "SKU-1",
+      "ts": 1796399513.9341612
+    },
+    "published": true
+  },
+  "app_b_status": 201,
+  "checkout": "ok"
+}
+
+# After the 404 fix (version 93fce98, ~12:08 CST)
+$ curl -s http://136.68.80.42/ | jq -r .version
+93fce98
+$ curl -s -o /dev/null -w '%{http_code}\n' http://136.68.80.42/does-not-exist
+404

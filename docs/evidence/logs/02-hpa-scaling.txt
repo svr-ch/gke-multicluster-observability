@@ -1,0 +1,33 @@
+# HPA scale-out test, gke-primary, 2026-12-04 ~14:02 CST
+# Load: 20 parallel in-cluster clients -> app-a /api/cpu?seconds=1 for 240 s
+# (CPU % is relative to the 100m request; limit is 500m = 500%)
+$ kubectl -n web-apps get hpa app-a -w
+NAME    REFERENCE          TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+app-a   Deployment/app-a   cpu: 16%/60%   2         6         2          19h
+app-a   Deployment/app-a   cpu: 14%/60%   2         6         2          19h
+app-a   Deployment/app-a   cpu: 15%/60%   2         6         2          19h
+app-a   Deployment/app-a   cpu: 15%/60%   2         6         2          19h
+app-a   Deployment/app-a   cpu: 13%/60%   2         6         2          19h
+app-a   Deployment/app-a   cpu: 16%/60%   2         6         2          19h
+app-a   Deployment/app-a   cpu: 14%/60%   2         6         2          19h
+app-a   Deployment/app-a   cpu: 15%/60%   2         6         2          19h
+app-a   Deployment/app-a   cpu: 113%/60%   2         6         2          19h   <- load arrives
+app-a   Deployment/app-a   cpu: 113%/60%   2         6         4          19h   <- scale 2 -> 4
+app-a   Deployment/app-a   cpu: 281%/60%   2         6         4          19h
+app-a   Deployment/app-a   cpu: 257%/60%   2         6         6          19h   <- scale 4 -> 6 (max)
+app-a   Deployment/app-a   cpu: 411%/60%   2         6         6          19h
+app-a   Deployment/app-a   cpu: 461%/60%   2         6         6          19h
+app-a   Deployment/app-a   cpu: 459%/60%   2         6         6          19h
+app-a   Deployment/app-a   cpu: 486%/60%   2         6         6          19h
+app-a   Deployment/app-a   cpu: 491%/60%   2         6         6          19h   <- pods pinned at CPU limit (throttled)
+app-a   Deployment/app-a   cpu: 489%/60%   2         6         6          19h
+app-a   Deployment/app-a   cpu: 492%/60%   2         6         6          19h
+
+# Same event in BigQuery (app_logs.stdout, 5-minute buckets, app-a):
+# bucket (UTC)   requests  p50_ms   p95_ms   p99_ms
+# 19:55          1305        24.3    400.5    400.7
+# 20:00          3640      1000.7   1067.6   1096.6   <- load test window
+# 20:05           845        27.1    400.5    400.7
+
+# First attempt (load from Cloud Shell to the public IP) did not move CPU (~15%):
+# a single client IP is throttled by the Cloud Armor rule "600 req/min per IP" (HTTP 429).

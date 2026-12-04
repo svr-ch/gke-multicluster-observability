@@ -1,0 +1,45 @@
+# Troubleshooting 4 - Cloud Logging -> BigQuery sink rejected rows (2026-12-04)
+
+## Symptom
+Error Reporting: "Cloud Logging sink configuration error in srini-gke-mc-1203, sink sink-cluster-lo..."
+BigQuery dataset cluster_logs contained a table named export_errors.
+
+## Investigation
+$ bq query 'SELECT * FROM cluster_logs.export_errors ORDER BY timestamp DESC LIMIT 2'
+"resourceType": "k8s_container", namespace gmp-system, container prometheus
+"jsonPayload": {"component":"gcm_exporter", ..., "ts":"2026-12-04T18:10:15.801Z"}
+"schemaErrorDetail": "Cannot convert value to floating point (bad value): 2026-12-04T18:10:15.801Z"
+"sink": "projects/62411252976/sinks/sink-cluster-logs-to-bq"
+
+$ bq query 'SELECT namespace, container, error, COUNT(*) ... FROM export_errors GROUP BY 1,2,3'
+| namespace   | container       | error                                            | rejected_rows |
+| gmp-system  | prometheus      | Cannot convert value to floating point (bad value) |          1752 |
+| kube-system | install-cni     | invalid_schema                                   |           232 |
+| gmp-system  | operator        | invalid_schema                                   |           182 |
+| gmp-system  | config-reloader | Cannot convert value to floating point (bad value) |            84 |
+| gmp-system  | operator        | Cannot convert value to floating point (bad value) |            33 |
+Total: 2,283 rejected rows (gmp-system ~90%, install-cni ~10%)
+
+## Root cause
+All system-container stderr logs went into ONE partitioned table (cluster_logs.stderr).
+BigQuery fixes a column's type on first write: another component logged "ts" as a Unix number,
+so jsonPayload.ts became FLOAT. Managed Prometheus logs "ts" as an ISO-8601 string, which
+cannot be converted -> the whole row is rejected and written to export_errors instead.
+
+## Fix (Terraform: terraform/observability.tf, applied 18:22 UTC)
+filter: ... OR (resource.type="k8s_container"
+              AND resource.labels.namespace_name=("kube-system" OR "gke-mcs")   # gmp-system removed
+              AND resource.labels.container_name!="install-cni")
+Applied with: gcloud logging sinks update sink-cluster-logs-to-bq --log-filter='...'
+(terraform apply -target failed at that moment because the Service Usage API was disabled in the
+project - see ts6; the Terraform code holds the same filter, so state and code agree.)
+
+## Verification
+$ bq query 'SELECT COUNTIF(timestamp < "18:22") before_fix, COUNTIF(timestamp >= "18:23") after_fix ...'
+| before_fix | after_fix |
+|       2369 |         5 |      <- all 5 = gmp-system/prometheus at 18:25:42 (filter propagation window)
+$ bq query 'SELECT COUNT(*) FROM export_errors WHERE timestamp >= "2026-12-04 18:30:00"'
+| errors_since_1830 |
+|                 0 |
+Long-term option: BigQuery Log Analytics (linked dataset) stores payloads as a JSON column, so
+per-field type conflicts cannot occur.

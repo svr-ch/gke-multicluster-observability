@@ -1,0 +1,15 @@
+# Self-healing demo, 2026-12-04 ~13:50 CST: stop gunicorn (PID 1) in one app-b container per cluster
+$ for ctx in $P $S; do kubectl --context $ctx -n web-apps exec deploy/app-b -- sh -c 'kill -TERM 1'; done
+$ kubectl --context $P -n web-apps get pods
+NAME                     READY   STATUS    RESTARTS      AGE
+app-a-569479754d-9rj59   1/1     Running   0             130m
+app-a-569479754d-tml5q   1/1     Running   0             130m
+app-b-7678d84857-dsxvs   1/1     Running   0             130m
+app-b-7678d84857-ldrvl   1/1     Running   0             17s     <- added by HPA
+app-b-7678d84857-srb6v   1/1     Running   1 (30s ago)   132m    <- container restarted in place
+app-b-7678d84857-xp9dv   1/1     Running   0             17s     <- added by HPA
+# While one app-b container restarted, the remaining pod took all app-b traffic, exceeded the
+# 60% CPU target and the HPA scaled app-b 2 -> 4 (SuccessfulRescale 13:49:58), then back
+# down at 13:52:09. Grafana "Pod restarts (range)" = 2 (one per cluster).
+# Note: "kubectl exec ... -- kill 1" fails in python:3.12-slim ("kill": executable file not
+# found) because kill is a shell builtin - wrap it in sh -c.

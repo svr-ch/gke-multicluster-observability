@@ -7,6 +7,23 @@ with Terraform plus a few scripts.
 
 ![architecture](https://img.shields.io/badge/IaC-Terraform-7B42BC) ![gke](https://img.shields.io/badge/GKE-2%20clusters-4285F4) ![obs](https://img.shields.io/badge/Observability-BigQuery%20%2B%20Grafana-F46800)
 
+## Results at a glance
+
+| | |
+|---|---|
+| **Endpoint** | `http://136.68.80.42/` (app-a) and `/app-b/` (app-b) via a global external Application LB + Cloud Armor |
+| **Clusters** | `gke-primary` (us-central1-b) and `gke-secondary` (us-east1-b), private nodes, fleet members, both running both apps |
+| **Grafana** | 12-panel dashboard on Grafana Cloud (BigQuery + Cloud Monitoring) |
+| **BigQuery** | 3 log datasets, 10 sample queries with saved results |
+| **Troubleshooting** | 4 real incidents written up, plus 10 smaller setup issues ([troubleshooting.md](docs/troubleshooting.md)) |
+| **Evidence** | [docs/evidence/](docs/evidence) (screenshots, query results, command output) |
+
+> **Deviation from the design:** Multi-cluster Ingress was built (Terraform and manifests are in the repo),
+> but the fleet ingress controller stayed at *"Lost connection"* in this project. The global IP is served by a
+> single-cluster GKE Ingress on `gke-primary` instead. Investigation:
+> [troubleshooting #1](docs/troubleshooting.md#1-multi-cluster-ingress-stuck-at-lost-connection);
+> trade-offs: [design-decisions.md](docs/design-decisions.md#changes-made-during-implementation).
+
 ## What is here
 
 | Path | Contents |
@@ -40,13 +57,14 @@ Full diagram, address plan and request walkthrough: [docs/architecture.md](docs/
 git clone https://github.com/svr-ch/gke-multicluster-observability.git && cd gke-multicluster-observability
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # edit project_id, billing_account
 terraform -chdir=terraform init && terraform -chdir=terraform apply
-./scripts/01-build-and-push.sh
-./scripts/02-deploy-apps.sh
+./scripts/01-build-and-push.sh                 # Cloud Build
+SINGLE_CLUSTER=1 ./scripts/02-deploy-apps.sh   # or without SINGLE_CLUSTER when MCI is healthy
 ./scripts/03-start-loadgen.sh
 curl -s http://$(terraform -chdir=terraform output -raw global_ingress_ip)/ | jq
 ```
 
-Detailed day-by-day instructions: [docs/setup-guide.md](docs/setup-guide.md).
+Full instructions, including Cloud Shell preparation (Terraform install, quota project, git identity):
+[docs/setup-guide.md](docs/setup-guide.md).
 
 ## Endpoints
 
@@ -64,12 +82,13 @@ Detailed day-by-day instructions: [docs/setup-guide.md](docs/setup-guide.md).
 
 | Requirement | Where |
 |---|---|
-| Working cluster with accessible endpoint | `terraform output app_url`, [evidence](docs/evidence) |
-| Grafana dashboard screenshot / export | [observability/grafana/dashboard.json](observability/grafana/dashboard.json), [evidence](docs/evidence) |
-| Sample BigQuery queries | [observability/bigquery](observability/bigquery), [docs/bigquery.md](docs/bigquery.md) |
-| Troubleshooting scenario | [docs/troubleshooting.md](docs/troubleshooting.md) |
+| Working cluster with accessible endpoint | [clusters](docs/evidence/screenshots/01-gke-clusters.png), [endpoint](docs/evidence/screenshots/02-app-endpoint-browser.png), [load balancers](docs/evidence/screenshots/03-load-balancers.png), [curl output](docs/evidence/logs/01-curl-endpoints.txt) |
+| Grafana dashboard screenshot / export | [top](docs/evidence/screenshots/04-grafana-dashboard-top.png), [bottom](docs/evidence/screenshots/04b-grafana-dashboard-bottom.png), [dashboard.json](observability/grafana/dashboard.json) |
+| Sample BigQuery queries | [queries](observability/bigquery), [console screenshot](docs/evidence/screenshots/05-bigquery-console-latency-query.png), [results](docs/evidence/bigquery), [schema](docs/bigquery.md) |
+| Troubleshooting scenario | [docs/troubleshooting.md](docs/troubleshooting.md) (primary: BigQuery sink schema conflict) |
 | Terraform for the whole setup | [terraform/](terraform) |
-| Architecture diagram, setup steps, schema, design rationale | [docs/](docs) |
+| Architecture diagram, setup steps, schema, design rationale | [architecture](docs/architecture.md), [setup guide](docs/setup-guide.md), [BigQuery](docs/bigquery.md), [design decisions](docs/design-decisions.md) |
+| Extras | [Cloud Trace](docs/evidence/screenshots/06-cloud-trace-waterfall.png), [Error Reporting](docs/evidence/screenshots/07-error-reporting.png), [HPA test](docs/evidence/logs/02-hpa-scaling.txt), [restart demo](docs/evidence/logs/03-pod-restart-demo.txt) |
 
 ## Cost and cleanup
 

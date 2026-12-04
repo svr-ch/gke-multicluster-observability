@@ -36,10 +36,15 @@ else
   kubectl --context "$CTX_PRIMARY" apply -f "$BUILD/multicluster/multicluster.yaml"
 fi
 
+if [[ "${SINGLE_CLUSTER:-0}" == "1" ]]; then
+  CHECK="kubectl --context $CTX_PRIMARY -n web-apps describe ingress web-ingress-single"
+else
+  CHECK="kubectl --context $CTX_PRIMARY -n web-apps describe mci web-ingress"
+fi
 cat <<MSG
 
-Done. The global load balancer takes 5-10 minutes to program the first time.
-  kubectl --context $CTX_PRIMARY -n web-apps describe mci web-ingress
+Done. The load balancer takes 5-10 minutes to program the first time.
+  $CHECK
   curl -s http://$GLOBAL_IP/ | jq
   curl -s http://$GLOBAL_IP/app-b/ | jq
 MSG

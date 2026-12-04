@@ -1,0 +1,36 @@
+# Troubleshooting 2 - 404s were logged as exceptions and returned as HTTP 500 (2026-12-04)
+
+## Symptom (Error Reporting, screenshot 07-error-reporting.png)
+Top error group, 372 occurrences in 14 minutes:
+NotFound: 404 Not Found: The requested URL was not found on the server ...
+  /usr/local/lib/python3.12/site-packages/werkzeug/routing/map.py (match)
+$ curl -s -o /dev/null -w '%{http_code}\n' http://136.68.80.42/does-not-exist
+500
+
+## Root cause
+apps/*/main.py registered @app.errorhandler(Exception). Flask raises werkzeug's NotFound
+(an HTTPException) for unknown URLs; the catch-all handler logged it with a stack trace at
+ERROR severity and returned 500. That inflated the 5xx error rate, broke the SLO numbers and
+filled Error Reporting with noise.
+
+## Fix (commit 93fce98)
+from werkzeug.exceptions import HTTPException
+@app.errorhandler(Exception)
+def _unhandled(exc):
+    if isinstance(exc, HTTPException):  # 404/405 are client errors, not crashes
+        return exc
+    ...
+
+## Verification
+$ curl -s -o /dev/null -w '%{http_code}\n' http://136.68.80.42/does-not-exist
+404
+BigQuery observability/bigquery/04_top_failing_endpoints.sql:
+app,path,status,hits,pods_affected,first_seen,last_seen
+app-a,/does-not-exist,500,3061,2,2026-12-04 15:54:07,2026-12-04 17:40:19   <- last 500 at 17:40:19 UTC
+app-a,/does-not-exist,404,1165,3,2026-12-04 17:40:36,2026-12-04 18:23:13  <- 404 from 17:40:36 UTC
+Grafana panel "1. Application error rate": app-a drops from ~22% to ~12% at 11:40 CST.
+
+## Side issue found on the way
+The Docker push from Cloud Shell to us-central1-docker.pkg.dev failed repeatedly
+("dial tcp ...:443: connect: connection refused"); the old image stayed deployed. Builds were
+moved to Cloud Build (36 s per image), now the default in scripts/01-build-and-push.sh.

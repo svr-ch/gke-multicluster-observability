@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Simulate losing the primary cluster's app-a and watch traffic move to us-east1.
+# NOTE: needs the multi-cluster ingress (MCI). With the single-cluster fallback
+# (SINGLE_CLUSTER=1) there is no second backend, so this test shows errors, not failover.
 source "$(dirname "$0")/common.sh"
 
 probe() {
@@ -23,5 +25,5 @@ probe
 
 log "Restoring primary"
 kubectl --context "$CTX_PRIMARY" -n web-apps scale deploy/app-a --replicas=3
-bash "$(dirname "$0")/02-deploy-apps.sh" >/dev/null   # re-creates the HPA
+bash "$(dirname "$0")/02-deploy-apps.sh" >/dev/null   # re-creates the HPA (add SINGLE_CLUSTER=1 if used)
 log "Restored."

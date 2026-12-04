@@ -8,7 +8,7 @@
 | 4 | **VPC-native, private nodes + Cloud NAT** | Nodes have no public IPs; outbound internet (image pulls from Docker Hub, etc.) goes through NAT; Google APIs via Private Google Access. | Public control-plane endpoint kept (restricted by authorized networks) so `kubectl` works from Cloud Shell. Production: private endpoint + bastion / Connect Gateway. |
 | 5 | **GKE Standard, zonal clusters, e2-medium, pd-standard 30 GB** | Cheapest layout that still shows node pools, autoscaling and two regions. `pd-standard` avoids the small SSD quota on trial accounts. | Regional clusters (`zonal_clusters = false`) for a 3-zone control plane and nodes. |
 | 6 | **Two regions, active/active** (us-central1 + us-east1) | Multi-cluster Ingress sends users to the closest healthy cluster and fails over automatically. | Active/passive is a one-line change: list only the primary in `MultiClusterService.spec.clusters`. |
-| 7 | **Multi-cluster Ingress** (primary = config cluster) | Single global IP, NEGs in both clusters, health-checked failover – exactly the flow in the brief. | Multi-cluster Gateway is the newer API; MCI was chosen because the brief names it and it needs fewer CRDs. The config cluster is a control-plane dependency for *changes* (not for serving traffic). |
+| 7 | **Multi-cluster Ingress** designed (primary = config cluster); **single-cluster GKE Ingress deployed** | MCI gives one global IP with NEGs in both clusters and health-checked failover, matching the brief. In this project the fleet ingress controller stayed at "Lost connection" (see [troubleshooting #1](troubleshooting.md#1-multi-cluster-ingress-stuck-at-lost-connection)), so the same global IP is served by a GKE Ingress on gke-primary. | Cross-cluster failover at the LB is not active. Options: fix MCI with Google support, or a Terraform-managed global LB with standalone NEGs from both clusters. |
 | 8 | **Container-native load balancing (NEGs)** | LB sends traffic directly to pod IPs: fewer hops, accurate health checks. | – |
 | 9 | **Cloud Armor** via BackendConfig | WAF (SQLi/XSS) + per-IP rate limit at the edge. | Adaptive Protection / Managed Protection Plus cost extra. |
 | 10 | **Workload Identity**, one GSA per app | No JSON keys in pods; least privilege per app (App A: Secret Manager; App B: Pub/Sub publisher). | – |
@@ -29,3 +29,24 @@
 | GKE etcd backups | Managed by Google for GKE; Backup for GKE is a paid add-on | – |
 | Cloud Profiler | Role granted, agent not bundled | The Python profiler agent needs a C toolchain in the image; left out to keep images small. |
 | HTTPS with Google-managed cert | Optional | Requires a domain you own (`domain_name`). Without it the app is served over HTTP on the global IP. |
+
+## Changes made during implementation
+
+| Planned | What was actually deployed | Why |
+|---|---|---|
+| Multi-cluster Ingress across both clusters | Single-cluster GKE Ingress on `gke-primary`, same global IP and Cloud Armor policy | Fleet ingress controller never connected ([troubleshooting #1](troubleshooting.md#1-multi-cluster-ingress-stuck-at-lost-connection)); time-boxed |
+| Cross-cluster failover test (`05-failover-test.sh`) | Not run | Needs MCI. Resilience shown instead by the pod restart and HPA tests ([evidence](evidence/README.md)) |
+| Build images with Docker in Cloud Shell | **Cloud Build** (default in `01-build-and-push.sh`) | Docker pushes from Cloud Shell to Artifact Registry failed with `connection refused`; Cloud Build ran in about 36 s per image inside Google's network |
+| HPA test from Cloud Shell to the public IP | Load generated **inside** `gke-primary` against the Service | The Cloud Armor rate-limit rule (600 req/min/IP) correctly throttled a single client IP |
+| Cluster sink includes `gmp-system` | `gmp-system` and `install-cni` excluded | BigQuery schema conflicts rejected 2,283 rows ([troubleshooting #4](troubleshooting.md#4-bigquery-log-sink-silently-dropped-2283-log-rows)) |
+| Fleet memberships managed by Terraform | Memberships re-registered with `gcloud` during MCI debugging | Same names, so `terraform destroy` still deletes them; `terraform plan` may show drift on the hub resources |
+
+## Observations from the tests
+
+* **HPA:** app-a went 2 → 4 → 6 replicas about a minute after load started. At 6 replicas CPU levelled
+  at about 490% of the 100m request, i.e. every pod at its 500m limit. The next levers are a higher
+  `maxReplicas` (the node-pool autoscaler, 1–3 nodes, then adds capacity) or larger CPU requests per pod.
+* **Self-healing:** stopping app-b's main process restarted the container in place (`RESTARTS 1`). The
+  remaining replica briefly exceeded the CPU target and the HPA added two pods, then scaled back down.
+* **SLO:** app-a availability was below the 99.5% target because the synthetic load deliberately calls
+  `/api/error`. A production SLO query should exclude synthetic and test endpoints.

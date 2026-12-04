@@ -1,0 +1,27 @@
+# Troubleshooting 3 - every deploy caused minutes of HTTP 502 (2026-12-04)
+
+## Symptom
+Right after SINGLE_CLUSTER=1 ./scripts/02-deploy-apps.sh:
+$ curl -s http://136.68.80.42/ | jq -r .version
+jq: parse error: Invalid numeric literal at line 3, column 0
+$ curl -s -o /dev/null -w '%{http_code}\n' http://136.68.80.42/does-not-exist
+502
+Deploy output showed the Services being changed twice in one run:
+==> Deploying to gke-primary ...  service/app-a configured / service/app-b configured
+==> Applying single-cluster Ingress fallback ...  service/app-a configured / service/app-b configured
+Grafana "Traffic split" panel: deep dip in served requests at ~11:45 CST.
+
+## Root cause
+The base Service manifests had no NEG / BackendConfig annotations; the fallback file
+re-declared the same Services WITH them. Each deploy therefore (1) removed the
+cloud.google.com/neg and backend-config annotations, then (2) added them back. The ingress
+controller tore down and rebuilt the NEG backends and health checks, producing 502s until
+the new endpoints became healthy.
+
+## Fix (commit b475db8)
+- Annotations moved into k8s/base/app-a.yaml and app-b.yaml (single source of truth)
+- k8s/single-cluster/ingress.yaml now contains only the Ingress
+
+## Verification
+Next deploy: fallback step printed only "ingress.networking.k8s.io/web-ingress-single unchanged";
+curl returned version 93fce98 and 404 immediately, no 502 window.

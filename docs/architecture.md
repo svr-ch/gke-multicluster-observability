@@ -1,5 +1,9 @@
 # Architecture
 
+> **As deployed:** the diagram shows the target design with Multi-cluster Ingress. In this project the
+> global IP is served by a single-cluster GKE Ingress on `gke-primary` (same LB type, Cloud Armor and NEGs),
+> because the fleet ingress controller never connected. See [troubleshooting #1](troubleshooting.md#1-multi-cluster-ingress-stuck-at-lost-connection).
+
 ## High-level diagram
 
 ```mermaid
