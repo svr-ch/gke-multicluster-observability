@@ -25,6 +25,8 @@ It was found entirely through the observability stack built here (Error Reportin
 The browser showed `ERR_EMPTY_RESPONSE` on `136.68.80.42`: the global IP was reserved but no load
 balancer existed ([screenshot](evidence/screenshots/ts1-global-ip-without-load-balancer.png)).
 
+[![ERR_EMPTY_RESPONSE on the global IP](evidence/screenshots/ts1-global-ip-without-load-balancer.png)](evidence/screenshots/ts1-global-ip-without-load-balancer.png)
+
 **Investigation.**
 1. `kubectl get crd | grep multicluster` returned nothing: the MCI CRDs were never installed in the config cluster.
 2. `gcloud container fleet ingress describe`: feature `OK – Ready to use`, but **both memberships
@@ -62,6 +64,10 @@ Raw output: [ts1-mci-lost-connection.txt](evidence/logs/ts1-mci-lost-connection.
 ([screenshot](evidence/screenshots/07-error-reporting.png)). `curl http://136.68.80.42/does-not-exist`
 returned **500**.
 
+[![Error Reporting: NotFound 404 group and the sink configuration error](evidence/screenshots/07-error-reporting.png)](evidence/screenshots/07-error-reporting.png)
+
+*Error Reporting: the top group (`NotFound: 404`) exposed this issue; the last group (sink configuration error) led to issue #4.*
+
 **Investigation.** The stack trace ended in `werkzeug/routing/map.py (match)`, which is Flask failing to match a
 route, not an application crash. In `main.py`, `@app.errorhandler(Exception)` catches **every**
 exception, including werkzeug `HTTPException`s such as `NotFound`.
@@ -89,6 +95,8 @@ While rolling it out, `docker push` from Cloud Shell to Artifact Registry failed
   status **404 first seen 17:40:36 UTC**.
 * Grafana panel 1: app-a error rate drops from about 22% to about 12% at 11:40 CST
   ([screenshot](evidence/screenshots/04-grafana-dashboard-top.png)).
+
+[![Grafana: error rate drops after the fix](evidence/screenshots/04-grafana-dashboard-top.png)](evidence/screenshots/04-grafana-dashboard-top.png)
 
 Raw output: [ts2-404-reported-as-500.txt](evidence/logs/ts2-404-reported-as-500.txt).
 

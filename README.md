@@ -88,6 +88,7 @@ Full instructions, including Cloud Shell preparation (Terraform install, quota p
 | Troubleshooting scenario | [docs/troubleshooting.md](docs/troubleshooting.md) (primary: BigQuery sink schema conflict) |
 | Terraform for the whole setup | [terraform/](terraform) |
 | Architecture diagram, setup steps, schema, design rationale | [architecture](docs/architecture.md), [setup guide](docs/setup-guide.md), [BigQuery](docs/bigquery.md), [design decisions](docs/design-decisions.md) |
+| Coverage of every item in the brief | [docs/requirement-coverage.md](docs/requirement-coverage.md) (23 done, 5 partial, 10 not done) |
 | Extras | [Cloud Trace](docs/evidence/screenshots/06-cloud-trace-waterfall.png), [Error Reporting](docs/evidence/screenshots/07-error-reporting.png), [HPA test](docs/evidence/logs/02-hpa-scaling.txt), [restart demo](docs/evidence/logs/03-pod-restart-demo.txt) |
 
 ## Cost and cleanup
