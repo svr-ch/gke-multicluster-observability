@@ -104,6 +104,9 @@ kind: Service
 metadata:
   name: app-a
   namespace: web-apps
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "app-a-backendconfig"}'
   labels:
     app: app-a
 spec:
