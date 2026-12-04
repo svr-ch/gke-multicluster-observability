@@ -32,10 +32,10 @@
         "name": "project",
         "label": "GCP project",
         "type": "textbox",
-        "query": "YOUR_PROJECT_ID",
+        "query": "srini-gke-mc-1203",
         "current": {
-          "text": "YOUR_PROJECT_ID",
-          "value": "YOUR_PROJECT_ID"
+          "text": "srini-gke-mc-1203",
+          "value": "srini-gke-mc-1203"
         }
       },
       {
