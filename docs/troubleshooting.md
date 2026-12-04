@@ -111,7 +111,7 @@ kubectl -n web-apps run wi-test --rm -it --image=google/cloud-sdk:slim \
   --overrides='{"spec":{"serviceAccountName":"app-a"}}' -- gcloud auth list
 ```
 
-It should print `app-a@<project>.iam.gserviceaccount.com`. Then `kubectl rollout restart`.
+It should print `app-a-sa@<project>.iam.gserviceaccount.com`. Then `kubectl rollout restart`.
 
 ### 8. Terraform: `quota project` / `SERVICE_DISABLED` errors on fleet resources
 

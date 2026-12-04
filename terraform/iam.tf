@@ -99,7 +99,7 @@ resource "google_service_account" "apps" {
   for_each = local.apps
 
   project      = local.project_id
-  account_id   = each.key
+  account_id   = "${each.key}-sa"
   display_name = "Workload identity for ${each.key}"
   depends_on   = [google_project_service.apis]
 }

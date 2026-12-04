@@ -18,6 +18,7 @@ import traceback
 
 import requests
 from flask import Blueprint, Flask, g, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 APP_NAME = "app-a"
 BASE_PATH = os.getenv("BASE_PATH", "").rstrip("/")
@@ -154,6 +155,8 @@ def _access_log(response):
 
 @app.errorhandler(Exception)
 def _unhandled(exc):
+    if isinstance(exc, HTTPException):  # 404/405 are client errors, not crashes
+        return exc
     # A stack trace in "message" at ERROR severity is picked up by Error Reporting
     log("ERROR", traceback.format_exc(), log_type="exception", path=request.path,
         **{"serviceContext": {"service": APP_NAME, "version": VERSION}})

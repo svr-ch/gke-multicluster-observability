@@ -12,6 +12,7 @@ import traceback
 import uuid
 
 from flask import Blueprint, Flask, g, has_request_context, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 APP_NAME = "app-b"
 BASE_PATH = os.getenv("BASE_PATH", "/app-b").rstrip("/")
@@ -109,6 +110,8 @@ def _access_log(response):
 
 @app.errorhandler(Exception)
 def _unhandled(exc):
+    if isinstance(exc, HTTPException):  # 404/405 are client errors, not crashes
+        return exc
     log("ERROR", traceback.format_exc(), log_type="exception", path=request.path,
         **{"serviceContext": {"service": APP_NAME, "version": VERSION}})
     return jsonify(error=str(exc), served_by=f"{CLUSTER}/{POD}"), 500
